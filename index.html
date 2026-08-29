@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batalla de Geometría</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background: #1a1a2e; color: white; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .pantalla { display: none; width: 100%; max-width: 850px; }
+        h1, h2 { text-align: center; margin-bottom: 25px; color: #ffd700; }
+        .subtitulo { text-align: center; margin-bottom: 15px; color: #aaa; font-size: 16px; }
+        .boton { display: block; width: 280px; margin: 10px auto; padding: 13px; font-size: 17px; border: none; border-radius: 10px; background: #0f3460; color: white; cursor: pointer; transition: 0.2s; }
+        .boton:hover { background: #e94560; transform: scale(1.03); }
+        .boton.activo { background: #28c76f; box-shadow: 0 0 12px #28c76f; }
+        .caja-color { width: 220px; height: 100px; margin: 20px auto; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; border: 4px solid white; }
+        .color-rojo { background: #e63946; }
+        .color-azul { background: #457b9d; }
+        .texto-centro { text-align: center; margin: 12px; font-size: 17px; }
+        .categoria-tiempo { margin: 25px 0; padding: 15px; background: #16213e; border-radius: 12px; }
+        .categoria-tiempo h3 { color: #ffd700; margin-bottom: 10px; font-size: 16px; }
+        .fila-botones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        .boton-chico { width: 120px; padding: 10px; font-size: 15px; margin: 0; }
+
+        /* Tarjetas de selección de piezas */
+        .contenedor-piezas { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; margin: 20px 0; }
+        .tarjeta-pieza { 
+            width: 140px; padding: 15px; background: #16213e; border-radius: 12px; 
+            text-align: center; cursor: pointer; border: 3px solid transparent; 
+            transition: 0.25s;
+        }
+        .tarjeta-pieza:hover { border-color: #ffd700; transform: translateY(-4px); }
+        .tarjeta-pieza.seleccionada { 
+            border-color: #28c76f; background: #0f3460; 
+            box-shadow: 0 0 15px rgba(40, 199, 111, 0.3);
+        }
+        .tarjeta-pieza .dibujo { 
+            width: 70px; height: 70px; margin: 0 auto 10px; 
+            background: rgba(255,255,255,0.08); border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .tarjeta-pieza .dibujo svg { width: 50px; height: 50px; fill: #ffd700; stroke: #ffd700; stroke-width: 1; }
+        .tarjeta-pieza .nombre { font-weight: bold; font-size: 15px; margin-bottom: 4px; color: #fff; }
+        .tarjeta-pieza .valor { font-size: 13px; color: #ffd700; }
+        .tarjeta-pieza .movimiento { font-size: 11px; color: #888; margin-top: 6px; line-height: 1.3; }
+
+        /* Tablero y piezas */
+        .contenedor-tablero { display: flex; flex-direction: column; align-items: center; margin-top: 15px; }
+        .info-partida { display: flex; justify-content: space-between; width: 100%; max-width: 420px; margin-bottom: 10px; font-size: 17px; font-weight: bold; }
+        .reloj { padding: 6px 12px; border-radius: 8px; background: #333; }
+        .reloj.activo { background: #28c76f; color: black; box-shadow: 0 0 10px #28c76f; }
+        #tablero { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; background: #333; padding: 3px; border-radius: 6px; }
+        .casilla { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .casilla.blanca { background: #f0d9b5; }
+        .casilla.negra { background: #b58863; }
+        .casilla.seleccionada { box-shadow: inset 0 0 0 4px #ffd700; }
+        .casilla.movible { background: rgba(0,255,0,0.4); }
+        .casilla.capturable { background: rgba(255,0,0,0.5); }
+        .pieza { width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; }
+        .pieza.rojo { color: #e63946; }
+        .pieza.azul { color: #457b9d; }
+        .pieza.rojo svg { fill: #e63946; stroke: #8b0000; stroke-width: 1.5; }
+        .pieza.azul svg { fill: #457b9d; stroke: #002b5c; stroke-width: 1.5; }
+        .puntos { display: flex; gap: 20px; justify-content: center; margin: 10px; font-size: 18px; font-weight: bold; }
+        .ganador { text-align: center; font-size: 28px; color: #ffd700; margin: 15px; }
+        .perfil-caja { background: #16213e; padding: 20px; border-radius: 12px; max-width: 450px; margin: 0 auto; }
+        .fila { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #333; }
+        input { padding: 10px; border-radius: 6px; border: none; width: 220px; margin-right: 8px; font-size: 15px; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; }
+        .modal-contenido { background: #16213e; padding: 25px; border-radius: 12px; max-width: 380px; text-align: center; }
+        .modal-opciones { display: flex; flex-direction: column; gap: 8px; margin-top: 15px; }
+        .modal-opciones button { padding: 10px; border-radius: 6px; border: none; background: #0f3460; color: white; cursor: pointer; font-size: 15px; }
+        .modal-opciones button:hover { background: #e94560; }
+    </style>
+</head>
+<body>
+
+<!-- ========== PANTALLA MENÚ ========== -->
+<div id="pantalla-menu" class="pantalla" style="display:flex; flex-direction:column;">
+    <h1>♟️ BATALLA DE GEOMETRÍA ♟️</h1>
+    <button class="boton" onclick="empezarModo('amigo')">👥 Jugar con un amigo</button>
+    <button class="boton" onclick="empezarModo('ia')">🤖 Jugar contra la IA</button>
+    <button class="boton" onclick="irAPerfil()">👤 Mi Perfil</button>
+    <button class="boton" onclick="irAAprender()">📖 Aprender a Jugar</button>
+</div>
+
+<!-- ========== PANTALLA PERFIL ========== -->
+<div id="pantalla-perfil" class="pantalla">
+    <h2>👤 Perfil del Jugador</h2>
+    <div class="perfil-caja">
+        <h3 id="perfil-nombre">Jugador</h3>
+        <p id="perfil-fecha">Creado el: --</p>
+        <hr style="margin:10px 0; border-color:#333;">
+        <div class="fila"><span>Partidas jugadas:</span><span id="estad-partidas">0</span></div>
+        <div class="fila"><span>Victorias:</span><span id="estad-victorias">0</span></div>
+        <div class="fila"><span>Derrotas:</span><span id="estad-derrotas">0</span></div>
+        <div class="fila"><span>Empates:</span><span id="estad-empates">0</span></div>
+        <div class="fila"><span>% Victorias:</span><span id="estad-porcentaje">0%</span></div>
+        <hr style="margin:10px 0; border-color:#333;">
+        <div style="text-align:center; margin-top:10px;">
+            <input type="text" id="input-nombre" placeholder="Tu nuevo nombre">
+            <button class="boton" style="width:auto; padding:8px 15px; font-size:15px;" onclick="cambiarNombrePerfil()">Cambiar</button>
+        </div>
+        <button class="boton" style="background:#992222; margin-top:15px;" onclick="reiniciarEstadisticas()">🔄 Reiniciar estadísticas</button>
+        <button class="boton" onclick="volverAlMenu()">← Volver al Menú</button>
+    </div>
+</div>
+
+<!-- ========== PANTALLA APRENDER A JUGAR ========== -->
+<div id="pantalla-aprender" class="pantalla">
+    <h2>📖 Aprender a Jugar</h2>
+    <button class="boton" onclick="verPiezasEspeciales()">🧩 Piezas Especiales</button>
+    <button class="boton" onclick="verReglas()">📜 Reglas del Juego</button>
+    <button class="boton" onclick="verAperturas()">♟️ Aperturas</button>
+    <button class="boton" onclick="volverAlMenu()">← Volver al Menú</button>
+</div>
+
+<!-- ========== PANTALLA PIEZAS ESPECIALES ========== -->
+<div id="pantalla-piezas" class="pantalla">
+    <h2>🧩 Piezas Especiales</h2>
+    <div id="lista-piezas-aprender" class="contenedor-piezas"></div>
+    <button class="boton" onclick="volverAAprender()">← Volver</button>
+</div>
+
+<!-- ========== PANTALLA REGLAS ========== -->
+<div id="pantalla-reglas" class="pantalla">
+    <h2>📜 Reglas del Juego</h2>
+    <div style="max-width:500px; margin:0 auto; padding:15px; text-align:left; line-height:1.6;">
+        <p><strong>Objetivo:</strong> Capturar todas las piezas del rival.</p><br>
+        <p><strong>Colocación:</strong> Elegís 5 piezas especiales y las colocás en tu fila de abajo antes de empezar.</p><br>
+        <p><strong>Turno:</strong> Se sortea quién empieza y el color de cada jugador.</p><br>
+        <p><strong>Promoción:</strong> Si un Círculo llega hasta la fila contraria, se transforma en una pieza que hayas capturado antes.</p>
+    </div>
+    <button class="boton" onclick="volverAAprender()">← Volver</button>
+</div>
+
+<!-- ========== PANTALLA APERTURAS ========== -->
+<div id="pantalla-aperturas" class="pantalla">
+    <h2>♟️ Aperturas</h2>
+    <p class="texto-centro">Próximamente...</p>
+    <button class="boton" onclick="volverAAprender()">← Volver</button>
+</div>
+
+<!-- ========== PANTALLA TIEMPO — CATEGORÍAS ========== -->
+<div id="pantalla-tiempo" class="pantalla">
+    <h2>⏱️ Elegir Tiempo de Partida</h2>
+
+    <div class="categoria-tiempo">
+        <h3>⚡ Bullet</h3>
+        <div class="fila-botones">
+            <button class="boton boton-chico" onclick="elegirTiempo(1, 0)">1 + 0</button>
+            <button class="boton boton-chico" onclick="elegirTiempo(1, 1)">1 + 1</button>
+            <button class="boton boton-chico" onclick="elegirTiempo(2, 0)">2 + 0</button>
+        </div>
+    </div>
+
+    <div class="categoria-tiempo">
+        <h3>🔥 Blitz</h3>
+        <div class="fila-botones">
+            <button class="boton boton-chico" onclick="elegirTiempo(3, 0)">3 + 0</button>
+            <button class="boton boton-chico" onclick="elegirTiempo(3, 2)">3 + 2</button>
+            <button class="boton boton-chico" onclick="elegirTiempo(5, 0)">5 + 0</button>
+        </div>
+    </div>
+
+    <div class="categoria-tiempo">
+        <h3>⏱️ Rápidas</h3>
+        <div class="fila-botones">
+            <button class="boton boton-chico" onclick="elegirTiempo(10, 0)">10 + 0</button>
+            <button class="boton boton-chico" onclick="elegirTiempo(15, 10)">15 + 10</button>
+            <button class="boton boton-chico" onclick="elegirTiempo(30, 0)">30 + 0</button>
+        </div>
+    </div>
+
+    <button class="boton" style="margin-top:5px;" onclick="volverAlMenu()">← Volver al Menú</button>
+</div>
+
+<!-- ========== PANTALLA COLOR ========== -->
+<div id="pantalla-color" class="pantalla">
+    <h2>🎲 Sortear Colores</h2>
+    <div class="caja-color" id="caja-color"></div>
+    <p class="texto-centro" id="texto-contrincante"></p>
+    <p class="texto-centro" id="quien-empieza"></p>
+    <button class="boton" onclick="irASeleccion()">✅ Elegir mis piezas</button>
+    <button class="boton" onclick="volverAlMenu()">← Volver al Menú</button>
+</div>
+
+<!-- ========== PANTALLA SELECCIÓN DE PIEZAS ========== -->
+<div id="pantalla-seleccion" class="pantalla">
+    <h2>🧩 Elegí tus 5 piezas Especiales</h2>
+    <p class="subtitulo">Seleccionaste: <span id="cuenta">0</span> de 5 — hacé clic para elegir o quitar</p>
+    <div id="lista-piezas" class="contenedor-piezas"></div>
+    <button id="btn-iniciar" class="boton" onclick="iniciarJuego()">⚔️ ¡Empezar Partida!</button>
+    <button class="boton" onclick="volverAlMenu()">← Volver al Menú</button>
+</div>
+
+<!-- ========== PANTALLA TABLERO / JUEGO ========== -->
+<div id="pantalla-juego" class="pantalla">
+    <div class="info-partida">
+        <div class="reloj" id="reloj-1">🔴 0:00</div>
+        <div class="reloj" id="reloj-2">🔵 0:00</div>
+    </div>
+    <p class="texto-centro" id="turno"></p>
+    <div class="puntos">
+        <span>🔴 Rojo: <span id="puntos-rojo">0</span></span>
+        <span>🔵 Azul: <span id="puntos-azul">0</span></span>
+    </div>
+    <div class="ganador" id="ganador"></div>
+    <div class="contenedor-tablero">
+        <div id="tablero"></div>
+    </div>
+    <button class="boton" onclick="volverAlMenu()">🏠 Abandonar / Volver al Menú</button>
+</div>
+
+<script>
+// =============================================
+// DEFINICIÓN DE TODAS LAS PIEZAS
+// =============================================
+const PIEZAS = {
+    circulo: {
+        nombre: "Círculo",
+        valor: 10,
+        fija: true,
+        movimiento: "Avanza 1 casilla hacia adelante",
+        svg: `<circle cx="20" cy="20" r="15" fill="none" stroke-width="2.5"/>`
+    },
+    triangulo: {
+        nombre: "Triángulo",
+        valor: 45,
+        movimiento: "Avanza recto 1 a 4 casillas",
+        svg: `<polygon points="20,5 35,35 5,35" fill="none" stroke-width="2.5"/>`
+    },
+    cuadrado: {
+        nombre: "Cuadrado",
+        valor: 35,
+        movimiento: "Salta 2 casillas en cruz",
+        svg: `<rect x="5" y="5" width="30" height="30" fill="none" stroke-width="2.5"/>`
+    },
+    rectangulo: {
+        nombre: "Rectángulo",
+        valor: 40,
+        movimiento: "Avanza 1 recto / 3 de lado",
+        svg: `<rect x="3" y="10" width="34" height="20" fill="none" stroke-width="2.5"/>`
+    },
+    trapecio: {
+        nombre: "Trapecio",
+        valor: 50,
+        movimiento: "Lados 2 / Recto hasta 6 casillas",
+        svg: `<polygon points="6,34 34,34 28,8 12,8" fill="none" stroke-width="2.5"/>`
+    },
+    pentagono: {
+        nombre: "Pentágono",
+        valor: 55,
+        movimiento: "Diagonal 4 / Recto 2",
+        svg: `<polygon points="20,5 34,13 30,33 10,33 6,13" fill="none" stroke-width="2.5"/>`
+    },
+    estrella: {
+        nombre: "Estrella",
+        valor: 100,
+        movimiento: "Cruz y Diagonal hasta 3 casillas",
+        svg: `<polygon points="20,3 24,15 37,15 26,23 30,36 20,28 10,36 14,23 3,15 16,15" fill="none" stroke-width="2.2"/>`
+    },
+    hexagono: {
+        nombre: "Hexágono",
+        valor: 60,
+        movimiento: "Salta en diagonal 3, 4 o 5",
+        svg: `<polygon points="12,6 28,6 36,20 28,34 12,34 4,20" fill="none" stroke-width="2.5"/>`
+    }
+};
+
+// =============================================
+// CONFIGURACIÓN DEL TABLERO
+// =============================================
+const ANCHO = 5;
+const ALTO = 8;
+let modoJuego = null;
+let miColor = null;
+let miJugador = null;
+let rivalJugador = null;
+let empiezaJugador = null;
+let seleccionJugador = [];
+let seleccionRival = [];
+let tablero = [];
+let turno = 1;
+let sel = null;
+let fin = false;
+let tiempoInicialMin = 0;
+let incrementoSeg = 0;
+let tiempoRestante = [0, 0];
+let relojId = null;
+let capturadas = { 1: [], 2: [] };
+let faseColocacion = false;
+let piezasParaColocar = [];
+let piezasColocadas = 0;
+let tiempoColocacion = 20;
+let temporizadorColocacion = null;
+let perfilJugador = {
+    nombre: "Jugador",
+    fechaCreacion: new Date().toLocaleDateString(),
+    estadisticas: { partidas: 0, victorias: 0, derrotas: 0, empates: 0 }
+};
+const PROFUNDIDAD_BUSQUEDA = 2;
+
+// =============================================
+// FUNCIONES GENERALES
+// =============================================
+function ocultarTodas() {
+    document.querySelectorAll('.pantalla').forEach(p => p.style.display = 'none');
+}
+
+function volverAlMenu() {
+    detenerReloj();
+    ocultarTodas();
+    document.getElementById('pantalla-menu').style.display = 'flex';
+    seleccionJugador = [];
+    seleccionRival = [];
+    tablero = [];
+    sel = null;
+    fin = false;
+    capturadas = { 1: [], 2: [] };
+}
+
+// =============================================
+// PERFIL DEL JUGADOR
+// =============================================
+function cargarPerfil() {
+    const guardado = localStorage.getItem('perfilBatallaGeometria');
+    if (guardado) {
+        perfilJugador = JSON.parse(guardado);
+    }
+    guardarPerfil();
+    actualizarPerfil();
+}
+
+function guardarPerfil() {
+    localStorage.setItem('perfilBatallaGeometria', JSON.stringify(perfilJugador));
+}
+
+function actualizarPerfil() {
+    document.getElementById('perfil-nombre').textContent = perfilJugador.nombre;
+    document.getElementById('perfil-fecha').textContent = 'Creado el: ' + perfilJugador.fechaCreacion;
+    const e = perfilJugador.estadisticas;
+    document.getElementById('estad-partidas').textContent = e.partidas;
+    document.getElementById('estad-victorias').textContent = e.victorias;
+    document.getElementById('estad-derrotas').textContent = e.derrotas;
+    document.getElementById('estad-empates').textContent = e.empates;
+    document.getElementById('estad-porcentaje').textContent = e.partidas > 0 ? Math.round((e.victorias / e.partidas) * 100) + '%' : '0%';
+}
+
+function cambiarNombrePerfil() {
+    const nombre = document.getElementById('input-nombre').value.trim();
+    if (nombre) {
+        perfilJugador.nombre = nombre;
+        guardarPerfil();
+        actualizarPerfil();
+        document.getElementById('input-nombre').value = '';
+    }
+}
+
+function reiniciarEstadisticas() {
+    if (confirm('¿Seguro querés reiniciar todas las estadísticas?')) {
+        perfilJugador.estadisticas = { partidas: 0, victorias: 0, derrotas: 0, empates: 0 };
+        guardarPerfil();
+        actualizarPerfil();
+    }
+}
+
+function irAPerfil() {
+    ocultarTodas();
+    document.getElementById('pantalla-perfil').style.display = 'block';
+}
+
+// =============================================
+// ELEGIR MODO Y TIEMPO
+// =============================================
+function empezarModo(modo) {
+    modoJuego = modo;
+    ocultarTodas();
+    document.getElementById('pantalla-tiempo').style.display = 'block';
+}
+
+function elegirTiempo(minutos, incremento) {
+    tiempoInicialMin = minutos;
+    incrementoSeg = incremento;
+
+    // Sortear color y quién empieza
+    miColor = Math.random() < 0.5 ? 'rojo' : 'azul';
+    miJugador = miColor === 'rojo' ? 1 : 2;
+    rivalJugador = miColor === 'rojo' ? 2 : 1;
+    empiezaJugador = Math.random() < 0.5 ? 1 : 2;
+    tiempoRestante = [minutos * 60, minutos * 60];
+
+    ocultarTodas();
+    const caja = document.getElementById('caja-color');
+    caja.className = 'caja-color color-' + miColor;
+    caja.textContent = miColor === 'rojo' ? '🔴 ROJO' : '🔵 AZUL';
+    document.getElementById('texto-contrincante').textContent =
+        modoJuego === 'ia'
+            ? `La IA juega con ${miColor === 'rojo' ? 'AZUL 🔵' : 'ROJO 🔴'}`
+            : `Tu amigo juega con ${miColor === 'rojo' ? 'AZUL 🔵' : 'ROJO 🔴'}`;
+    document.getElementById('quien-empieza').textContent =
+        empiezaJugador === 1 ? "🔴 Empieza Rojo" : "🔵 Empieza Azul";
+    document.getElementById('pantalla-color').style.display = 'block';
+}
+
+// =============================================
+// SELECCIÓN DE PIEZAS
+// =============================================
+function irASeleccion() {
+    ocultarTodas();
+    seleccionJugador = [];
+    const lista = document.getElementById('lista-piezas');
+    lista.innerHTML = '';
+
+    Object.keys(PIEZAS).forEach(clave => {
+        if (clave === 'circulo') return; // El círculo ya viene fijo
+
+        const p = PIEZAS[clave];
+        const tarjeta = document.createElement('div');
+        tarjeta.className = 'tarjeta-pieza';
+        tarjeta.dataset.tipo = clave;
+        tarjeta.innerHTML = `
+            <div class="dibujo"><svg viewBox="0 0 40 40">${p.svg}</svg></div>
+            <div class="nombre">${p.nombre}</div>
+            <div class="valor">${p.valor} pts</div>
+            <div class="movimiento">${p.movimiento}</div>
+        `;
+        tarjeta.onclick = () => {
+            const idx = seleccionJugador.indexOf(clave);
+            if (idx >= 0) {
+                seleccionJugador.splice(idx, 1);
+                tarjeta.classList.remove('seleccionada');
+            } else if (seleccionJugador.length < 5) {
+                seleccionJugador.push(clave);
+                tarjeta.classList.add('seleccionada');
+            }
+            document.getElementById('cuenta').textContent = seleccionJugador.length;
+            document.getElementById('btn-iniciar').classList.toggle('activo', seleccionJugador.length === 5);
+        };
+        lista.appendChild(tarjeta);
+    });
+
+    document.getElementById('pantalla-seleccion').style.display = 'block';
+}
+
+// =============================================
+// FUNCIONES AUXILIARES
+// =============================================
+function dir(jugador) {
+    return jugador === 1 ? -1 : 1;
+}
+
+function filaMeta(jugador) {
+    return jugador === 1 ? 0 : 7;
+}
+
+function formatearTiempo(segundos) {
+    const m = Math.floor(segundos / 60);
+    const s = segundos % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+function actualizarRelojes() {
+    document.getElementById('reloj-1').textContent = `🔴 ${formatearTiempo(tiempoRestante[0])}`;
+    document.getElementById('reloj-2').textContent = `🔵 ${formatearTiempo(tiempoRestante[1])}`;
+    document.getElementById('reloj-1').classList.toggle('activo', turno === 1 && !fin);
+    document.getElementById('reloj-2').classList.toggle('activo', turno === 2 && !fin);
+}
+
+function detenerReloj() {
+    if (relojId) {
+        clearInterval(relojId);
+        relojId = null;
+    }
+}
+
+function iniciarReloj() {
+    detenerReloj();
+    relojId = setInterval(() => {
+        if (fin) { detenerReloj(); return; }
+        tiempoRestante[turno - 1]--;
+        if (tiempoRestante[turno - 1] <= 0) {
+            tiempoRestante[turno - 1] = 0;
+            fin = true;
+            detenerReloj();
+            const ganador = turno === 1 ? 'AZUL' : 'ROJO';
+            document.getElementById('ganador').textContent = `⏱️ ¡${ganador} GANA POR TIEMPO!`;
+            perfilJugador.estadisticas.partidas++;
+            if ((ganador === 'ROJO' && miJugador === 1) || (ganador === 'AZUL' && miJugador === 2)) {
+                perfilJugador.estadisticas.victorias++;
+            } else {
+                perfilJugador.estadisticas.derrotas++;
+            }
+            guardarPerfil();
+        }
+        actualizarRelojes();
+    }, 1000);
+}
+
+// =============================================
+// CAMINO LIBRE
+// =============================================
+function caminoLibre(f1, c1, f2, c2, esCuadrado = false) {
+    if (esCuadrado) return true;
+    const df = Math.sign(f2 - f1);
+    const dc = Math.sign(c2 - c1);
+    let f = f1 + df;
+    let c = c1 + dc;
+    while (f !== f2 || c !== c2) {
+        if (f < 0 || f >= ALTO || c < 0 || c >= ANCHO) return false;
+        if (tablero[f][c]) return false;
+        f += df;
+        c += dc;
+    }
+    return true;
+}
+
+// =============================================
+// MOVIMIENTO VÁLIDO
+// =============================================
+function movimientoValido(f1, c1, f2, c2) {
+    if (f2 < 0 || f2 >= ALTO || c2 < 0 || c2 >= ANCHO) return false;
+    const p = tablero[f1][c1];
+    if (!p || tablero[f2][c2]) return false;
+
+    const df = f2 - f1;
+    const dc = c2 - c1;
+    const dF = Math.abs(df);
+    const dC = Math.abs(dc);
+
+    switch (p.tipo) {
+        case 'circulo':
+            return df === dir(p.jugador) && dc === 0 && dF === 1;
+
+        case 'triangulo':
+            return df * dir(p.jugador) >= 0 && dc === 0 && dF >= 1 && dF <= 4 && caminoLibre(f1, c1, f2, c2);
+
+        case 'cuadrado':
+            return (df === 0 && dC === 2) || (dc === 0 && dF === 2);
+
+        case 'rectangulo':
+            if (df === dir(p.jugador) && dc === 0 && dF === 1) return true;
+            return df === 0 && dC >= 1 && dC <= 3 && caminoLibre(f1, c1, f2, c2);
+
+        case 'trapecio':
+            if (df === 0 && dC >= 1 && dC <= 2) return caminoLibre(f1, c1, f2, c2);
+            if (dc === 0 && dF >= 1 && dF <= 6) return caminoLibre(f1, c1, f2, c2);
+            return false;
+
+        case 'pentagono':
+            if (dF === dC && dF >= 1 && dF <= 4) return caminoLibre(f1, c1, f2, c2);
+            if (dc === 0 && dF >= 1 && dF <= 2) return caminoLibre(f1, c1, f2, c2);
+            return false;
+
+        case 'estrella':
+            const movCruz = (df === 0 || dc === 0) && (dF + dC) >= 1 && (dF + dC) <= 3;
+            const movDiag = (dF === dC) && dF >= 1 && dF <= 3;
+            return (movCruz || movDiag) && caminoLibre(f1, c1, f2, c2);
+
+        case 'hexagono':
+            return dF === dC && [3, 4, 5].includes(dF) && caminoLibre(f1, c1, f2, c2);
+    }
+    return false;
+}
+
+// =============================================
+// CAPTURA VÁLIDA
+// =============================================
+function capturaValida(f1, c1, f2, c2) {
+    if (f2 < 0 || f2 >= ALTO || c2 < 0 || c2 >= ANCHO) return false;
+    const p = tablero[f1][c1];
+    const enemigo = tablero[f2][c2];
+    if (!p || !enemigo || enemigo.jugador === p.jugador) return false;
+
+    const df = f2 - f1;
+    const dc = c2 - c1;
+    const dF = Math.abs(df);
+    const dC = Math.abs(dc);
+    const libre = caminoLibre(f1, c1, f2, c2, p.tipo === 'cuadrado');
+
+    switch (p.tipo) {
+        case 'circulo':
+            return df === dir(p.jugador) && dC === 1 && dF === 1;
+
+        case 'cuadrado':
+            return ((df === 0 && dC === 2) || (dc === 0 && dF === 2));
+
+        case 'triangulo':
+            return df * dir(p.jugador) >= 0 && dc === 0 && dF >= 1 && dF <= 4 && libre;
+
+        case 'rectangulo':
+            return df === 0 && dC >= 1 && dC <= 3 && libre;
+
+        case 'trapecio':
+            return ((df === 0 && dC >= 1 && dC <= 2) || (dc === 0 && dF >= 1 && dF <= 6)) && libre;
+
+        case 'pentagono':
+            return ((dF === dC && dF >= 1 && dF <= 4) || (dc === 0 && dF >= 1 && dF <= 2)) && libre;
+
+        case 'estrella':
+            const cruz = (df === 0 || dc === 0) && (dF + dC) >= 1 && (dF + dC) <= 3;
+            const diag = (dF === dC) && dF >= 1 && dF <= 3;
+            return (cruz || diag) && libre;
+
+        case 'hexagono':
+            return dF === dC && [3, 4, 5].includes(dF) && libre;
+    }
+    return false;
+}
+
+// =============================================
+// CONTAR PIEZAS Y PUNTOS
+// =============================================
+function contarPiezas(jugador) {
+    let cantidad = 0;
+    for (let f = 0; f < ALTO; f++) {
+        for (let c = 0; c < ANCHO; c++) {
+            if (tablero[f][c]?.jugador === jugador) cantidad++;
+        }
+    }
+    return cantidad;
+}
+
+function calcularPuntos() {
+    let puntosRojo = 0;
+    let puntosAzul = 0;
+    for (let f = 0; f < ALTO; f++) {
+        for (let c = 0; c < ANCHO; c++) {
+            const p = tablero[f][c];
+            if (!p) continue;
+            if (p.jugador === 1) puntosRojo += PIEZAS[p.tipo].valor;
+            else puntosAzul += PIEZAS[p.tipo].valor;
+        }
+    }
+    document.getElementById('puntos-rojo').textContent = puntosRojo;
+    document.getElementById('puntos-azul').textContent = puntosAzul;
+}
+
+// =============================================
+// REVISAR VICTORIA
+// =============================================
+function revisarVictoria() {
+    if (contarPiezas(1) === 0) {
+        fin = true; detenerReloj();
+        document.getElementById('ganador').textContent = '🎉 ¡AZUL GANA! 🎉';
+        perfilJugador.estadisticas.partidas++;
+        if (miJugador === 2) {
+            perfilJugador.estadisticas.victorias++;
+        } else {
+            perfilJugador.estadisticas.derrotas++;
+        }
+        guardarPerfil();
+        return true;
+    }
+    if (contarPiezas(2) === 0) {
+        fin = true; detenerReloj();
+        document.getElementById('ganador').textContent = '🎉 ¡ROJO GANA! 🎉';
+        perfilJugador.estadisticas.partidas++;
+        if (miJugador === 1) {
+            perfilJugador.estadisticas.victorias++;
+        } else {
+            perfilJugador.estadisticas.derrotas++;
+        }
+        guardarPerfil();
+        return true;
+    }
+    return false;
+}
+
+// =============================================
+// PROMOCIÓN DEL CÍRCULO
+// =============================================
+function obtenerPiezasDisponiblesParaPromocion(jugador) {
+    const seleccion = jugador === miJugador ? seleccionJugador : seleccionRival;
+    return capturadas[jugador].filter(tipo => seleccion.includes(tipo));
+}
+
+function mostrarModalPromocion(opciones, callback, mensaje) {
+    const viejo = document.getElementById('modal-promocion');
+    if (viejo) viejo.remove();
+
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.id = 'modal-promocion';
+    modal.innerHTML = `
+        <div class="modal-contenido">
+            <h3>🎯 Promoción</h3>
+            <p>${mensaje}</p>
+            <div class="modal-opciones">
+                ${opciones.map(tipo => `
+                    <button data-tipo="${tipo}">
+                        ${PIEZAS[tipo].nombre} (${PIEZAS[tipo].valor} pts)
+                    </button>
+                `).join('')}
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    opciones.forEach(tipo => {
+        modal.querySelector(`button[data-tipo="${tipo}"]`).onclick = () => {
+            modal.remove();
+            callback(tipo);
+        };
+    });
+}
+
+async function promocionarCirculo(fila, columna) {
+    const pieza = tablero[fila][columna];
+    if (!pieza || pieza.tipo !== 'circulo' || fila !== filaMeta(pieza.jugador)) {
+        return false;
+    }
+
+    const disponibles = obtenerPiezasDisponiblesParaPromocion(pieza.jugador);
+    if (disponibles.length === 0) return false;
+
+    const esMio = pieza.jugador === miJugador;
+
+    if (modoJuego === 'ia' && !esMio) {
+        disponibles.sort((a, b) => PIEZAS[a].valor - PIEZAS[b].valor);
+        tablero[fila][columna] = { tipo: disponibles[0], jugador: pieza.jugador };
+        return true;
+    }
+
+    return new Promise(resolver => {
+        const texto = esMio
+            ? "Elegí la pieza para promocionar:"
+            : "Tu rival elige la pieza más débil disponible";
+        mostrarModalPromocion(disponibles, elegida => {
+            tablero[fila][columna] = { tipo: elegida, jugador: pieza.jugador };
+            resolver(true);
+        }, texto);
+    });
+}
+
+// =============================================
+// COLOCACIÓN INICIAL DE PIEZAS
+// =============================================
+function iniciarTemporizadorColocacion() {
+    tiempoColocacion = 20;
+    temporizadorColocacion = setInterval(() => {
+        tiempoColocacion--;
+        document.getElementById('turno').textContent =
+            `🎯 Colocá tus piezas — Tiempo: ${tiempoColocacion}s | Faltan: ${5 - piezasColocadas}`;
+        if (tiempoColocacion <= 0) {
+            clearInterval(temporizadorColocacion);
+            colocarAutomaticamente();
+        }
+    }, 1000);
+}
+
+function colocarAutomaticamente() {
+    const filaDestino = miJugador === 1 ? 0 : 7;
+    for (let c = 0; c < piezasParaColocar.length; c++) {
+        if (!tablero[filaDestino][c]) {
+            tablero[filaDestino][c] = { tipo: piezasParaColocar[c], jugador: miJugador };
+        }
+    }
+    piezasParaColocar = [];
+    piezasColocadas = 5;
+    finalizarColocacion();
+}
+
+function finalizarColocacion() {
+    faseColocacion = false;
+    piezasParaColocar = [];
+
+    const filaRival = miJugador === 1 ? 0 : 7;
+    for (let c = 0; c < 5; c++) {
+        tablero[filaRival][c] = { tipo: seleccionRival[c], jugador: rivalJugador };
+    }
+
+    turno = empiezaJugador;
+    document.getElementById('turno').textContent =
+        turno === 1 ? '🔴 Turno de Rojo' : '🔵 Turno de Azul';
+    iniciarReloj();
+    dibujarTablero();
+
+    if (modoJuego === 'ia' && turno === rivalJugador) {
+        setTimeout(() => turnoIA(), 600);
+    }
+}
+
+// =============================================
+// INICIAR PARTIDA
+// =============================================
+function iniciarJuego() {
+    if (seleccionJugador.length !== 5) return;
+    const todasLasPiezas = Object.keys(PIEZAS).filter(p => p !== 'circulo');
+    seleccionRival = [...todasLasPiezas].sort(() => Math.random() - 0.5).slice(0, 5);
+    tablero = Array(ALTO).fill(null).map(() => Array(ANCHO).fill(null));
+
+    // ✅ CORREGIDO: Fila 0=Especiales rival, Fila1=Círculos rival, Fila6=Tus círculos, Fila7=Tus especiales
+    if (miJugador === 1) {
+        // RIVAL AZUL: Especiales en fila 0 | Círculos en fila 1
+        for (let c = 0; c < 5; c++) tablero[0][c] = null;    // fila 1 → especiales AZUL
+        for (let c = 0; c < 5; c++) tablero[1][c] = { tipo: 'circulo', jugador: 2 }; // fila 2 → círculos AZUL
+        // TU ROJO: Círculos en fila 6 | Especiales en fila 7
+        for (let c = 0; c < 5; c++) tablero[6][c] = { tipo: 'circulo', jugador: 1 }; // fila 7 → TUS círculos
+        for (let c = 0; c < 5; c++) tablero[7][c] = null;    // fila 8 → TUS especiales
+    } else {
+        // TU AZUL: Especiales en fila 0 | Círculos en fila 1
+        for (let c = 0; c < 5; c++) tablero[0][c] = null;    // fila 1 → TUS especiales
+        for (let c = 0; c < 5; c++) tablero[1][c] = { tipo: 'circulo', jugador: 2 }; // fila 2 → TUS círculos
+        // RIVAL ROJO: Círculos en fila 6 | Especiales en fila 7
+        for (let c = 0; c < 5; c++) tablero[6][c] = { tipo: 'circulo', jugador: 1 }; // fila 7 → círculos ROJO
+        for (let c = 0; c < 5; c++) tablero[7][c] = null;    // fila 8 → especiales ROJO
+    }
+
+    piezasParaColocar = [...seleccionJugador];
+    piezasColocadas = 0;
+    faseColocacion = true;
+    ocultarTodas();
+    document.getElementById('pantalla-juego').style.display = 'block';
+    document.getElementById('ganador').textContent = '';
+    dibujarTablero();
+    iniciarTemporizadorColocacion();
+}
+
+// =============================================
+// DIBUJAR EL TABLERO EN PANTALLA
+// =============================================
+function dibujarTablero() {
+    const div = document.getElementById('tablero');
+    div.innerHTML = '';
+
+    for (let f = 0; f < ALTO; f++) {
+        for (let c = 0; c < ANCHO; c++) {
+            const casilla = document.createElement('div');
+            casilla.className = `casilla ${(f + c) % 2 === 0 ? 'blanca' : 'negra'}`;
+
+            if (sel && sel.f === f && sel.c === c) {
+                casilla.classList.add('seleccionada');
+            }
+            if (sel) {
+                if (capturaValida(sel.f, sel.c, f, c)) {
+                    casilla.classList.add('capturable');
+                } else if (movimientoValido(sel.f, sel.c, f, c)) {
+                    casilla.classList.add('movible');
+                }
+            }
+
+            const pieza = tablero[f][c];
+            if (pieza) {
+                const colorClase = pieza.jugador === 1 ? 'rojo' : 'azul';
+                casilla.innerHTML = `<div class="pieza ${colorClase}"><svg viewBox="0 0 40 40">${PIEZAS[pieza.tipo].svg}</svg></div>`;
+            }
+
+            casilla.onclick = () => tocarCasilla(f, c);
+            div.appendChild(casilla);
+        }
+    }
+    calcularPuntos();
+}
+
+// =============================================
+// CAMBIAR TURNO
+// =============================================
+async function cambiarTurno() {
+    sel = null;
+    tiempoRestante[turno - 1] += incrementoSeg;
+    turno = turno === 1 ? 2 : 1;
+    document.getElementById('turno').textContent =
+        turno === 1 ? '🔴 Turno de Rojo' : '🔵 Turno de Azul';
+    actualizarRelojes();
+
+    if (modoJuego === 'ia' && turno === rivalJugador && !fin) {
+        await new Promise(r => setTimeout(r, 600));
+        await turnoIA();
+    }
+}
+
+// =============================================
+// TOCAR / HACER CLIC EN UNA CASILLA
+// =============================================
+async function tocarCasilla(f, c) {
+    if (fin) return;
+
+    // Fase de colocación de piezas especiales
+    if (faseColocacion) {
+        const filaDestino = miJugador === 1 ? 7 : 0;
+        if (f === filaDestino && !tablero[f][c] && piezasParaColocar.length > 0) {
+            tablero[f][c] = { tipo: piezasParaColocar.shift(), jugador: miJugador };
+            piezasColocadas++;
+            dibujarTablero();
+
+            if (piezasParaColocar.length === 0) {
+                clearInterval(temporizadorColocacion);
+                finalizarColocacion();
+            }
+        }
+        return;
+    }
+
+    // Si jugamos contra IA y no es mi turno, no hago nada
+    if (modoJuego === 'ia' && turno !== miJugador) return;
+
+    // Si no hay pieza seleccionada, la selecciono
+    if (!sel) {
+        if (tablero[f][c]?.jugador === turno) {
+            sel = { f, c };
+        }
+    } else {
+        // Ya tengo seleccionada una pieza: intento mover o capturar
+        const { f: f1, c: c1 } = sel;
+        let movio = false;
+
+        // Intentar capturar
+        if (capturaValida(f1, c1, f, c)) {
+            const capturada = tablero[f][c];
+            if (!PIEZAS[capturada.tipo].fija) {
+                capturadas[capturada.jugador].push(capturada.tipo);
+            }
+            tablero[f][c] = tablero[f1][c1];
+            tablero[f1][c1] = null;
+            movio = true;
+        }
+        // Intentar mover
+        else if (movimientoValido(f1, c1, f, c)) {
+            tablero[f][c] = tablero[f1][c1];
+            tablero[f1][c1] = null;
+            movio = true;
+        }
+        // Seleccionar otra pieza mía
+        else if (tablero[f][c]?.jugador === turno) {
+            sel = { f, c };
+            dibujarTablero();
+            return;
+        }
+
+        // Si se movió: promocionar, dibujar, revisar victoria, cambiar turno
+        if (movio) {
+            await promocionarCirculo(f, c);
+            dibujarTablero();
+            if (!revisarVictoria()) {
+                await cambiarTurno();
+            }
+            return;
+        }
+    }
+
+    dibujarTablero();
+}
+
+// =============================================
+// EVALUAR EL TABLERO (IA)
+// =============================================
+function evaluarTablero(jugador) {
+    let puntaje = 0;
+    const rival = jugador === 1 ? 2 : 1;
+
+    for (let f = 0; f < ALTO; f++) {
+        for (let c = 0; c < ANCHO; c++) {
+            const p = tablero[f][c];
+            if (!p) continue;
+            const valor = PIEZAS[p.tipo].valor;
+
+            if (p.jugador === jugador) {
+                puntaje += valor;
+                // Dar más valor a los círculos que avanzan
+                if (p.tipo === 'circulo') {
+                    const distanciaMeta = Math.abs(f - filaMeta(jugador));
+                    puntaje += (ALTO - distanciaMeta) * 2;
+                }
+            } else {
+                puntaje -= valor;
+            }
+        }
+    }
+    return puntaje;
+}
+
+// =============================================
+// GENERAR TODAS LAS JUGADAS POSIBLES
+// =============================================
+function generarTodasLasJugadas(jugador) {
+    let jugadas = [];
+    for (let f = 0; f < ALTO; f++) {
+        for (let c = 0; c < ANCHO; c++) {
+            const p = tablero[f][c];
+            if (!p || p.jugador !== jugador) continue;
+
+            for (let ff = 0; ff < ALTO; ff++) {
+                for (let cc = 0; cc < ANCHO; cc++) {
+                    if (capturaValida(f, c, ff, cc)) {
+                        jugadas.push({
+                            f, c, f2: ff, c2: cc,
+                            captura: true,
+                            pts: PIEZAS[tablero[ff][cc].tipo].valor
+                        });
+                    } else if (movimientoValido(f, c, ff, cc)) {
+                        jugadas.push({ f, c, f2: ff, c2: cc, captura: false, pts: 0 });
+                    }
+                }
+            }
+        }
+    }
+    // Ordenar: primero las capturas más valiosas
+    jugadas.sort((a, b) => b.pts - a.pts);
+    return jugadas;
+}
+
+// =============================================
+// SIMULAR Y DESHACER MOVIMIENTO
+// =============================================
+function simularYMover(jugada) {
+    const piezaOrigen = tablero[jugada.f][jugada.c];
+    const piezaDestino = tablero[jugada.f2][jugada.c2];
+    tablero[jugada.f2][jugada.c2] = piezaOrigen;
+    tablero[jugada.f][jugada.c] = null;
+    return { piezaOrigen, piezaDestino, f: jugada.f, c: jugada.c, f2: jugada.f2, c2: jugada.c2 };
+}
+
+function deshacerMovimiento(estado) {
+    tablero[estado.f][estado.c] = estado.piezaOrigen;
+    tablero[estado.f2][estado.c2] = estado.piezaDestino;
+}
+
+// =============================================
+// ALGORITMO MINIMAX — IA INTELIGENTE
+// =============================================
+async function minimax(profundidad, turnoActual, jugadorMax, alpha, beta) {
+    if (profundidad === 0 || contarPiezas(1) === 0 || contarPiezas(2) === 0) {
+        return evaluarTablero(jugadorMax);
+    }
+
+    const jugadas = generarTodasLasJugadas(turnoActual);
+    if (jugadas.length === 0) return evaluarTablero(jugadorMax);
+
+    const esMaximizador = turnoActual === jugadorMax;
+
+    if (esMaximizador) {
+        let mejorValor = -99999;
+        for (const jugada of jugadas) {
+            const estado = simularYMover(jugada);
+            const valor = await minimax(profundidad - 1, turnoActual === 1 ? 2 : 1, jugadorMax, alpha, beta);
+            deshacerMovimiento(estado);
+            mejorValor = Math.max(mejorValor, valor);
+            alpha = Math.max(alpha, valor);
+            if (beta <= alpha) break; // Poda alfa-beta
+        }
+        return mejorValor;
+    } else {
+        let peorValor = 99999;
+        for (const jugada of jugadas) {
+            const estado = simularYMover(jugada);
+            const valor = await minimax(profundidad - 1, turnoActual === 1 ? 2 : 1, jugadorMax, alpha, beta);
+            deshacerMovimiento(estado);
+            peorValor = Math.min(peorValor, valor);
+            beta = Math.min(beta, valor);
+            if (beta <= alpha) break;
+        }
+        return peorValor;
+    }
+}
+
+// =============================================
+// TURNO DE LA IA
+// =============================================
+async function turnoIA() {
+    if (fin) return;
+
+    const jugadas = generarTodasLasJugadas(rivalJugador);
+    if (jugadas.length === 0) return;
+
+    let mejorJugada = null;
+    let mejorPuntaje = -99999;
+
+    for (const jugada of jugadas) {
+        const estado = simularYMover(jugada);
+        const puntaje = await minimax(PROFUNDIDAD_BUSQUEDA, miJugador, rivalJugador, -99999, 99999);
+        deshacerMovimiento(estado);
+
+        if (puntaje > mejorPuntaje) {
+            mejorPuntaje = puntaje;
+            mejorJugada = jugada;
+        }
+    }
+
+    if (!mejorJugada) mejorJugada = jugadas[0];
+
+    // EJECUTAR LA MEJOR JUGADA
+    const capturada = tablero[mejorJugada.f2][mejorJugada.c2];
+    if (capturada && !PIEZAS[capturada.tipo].fija) {
+        capturadas[capturada.jugador].push(capturada.tipo);
+    }
+
+    tablero[mejorJugada.f2][mejorJugada.c2] = tablero[mejorJugada.f][mejorJugada.c];
+    tablero[mejorJugada.f][mejorJugada.c] = null;
+
+    await promocionarCirculo(mejorJugada.f2, mejorJugada.c2);
+    dibujarTablero();
+
+    if (!revisarVictoria()) {
+        await cambiarTurno();
+    }
+}
+
+// =============================================
+// APRENDER A JUGAR
+// =============================================
+function irAAprender() {
+    ocultarTodas();
+    document.getElementById('pantalla-aprender').style.display = 'flex';
+}
+function volverAAprender() {
+    ocultarTodas();
+    document.getElementById('pantalla-aprender').style.display = 'flex';
+}
+function verPiezasEspeciales() {
+    ocultarTodas();
+    const lista = document.getElementById('lista-piezas-aprender');
+    lista.innerHTML = '';
+    Object.keys(PIEZAS).forEach(clave => {
+        const p = PIEZAS[clave];
+        const tarjeta = document.createElement('div');
+        tarjeta.className = 'tarjeta-pieza';
+        tarjeta.innerHTML = `
+            <div class="dibujo"><svg viewBox="0 0 40 40">${p.svg}</svg></div>
+            <div class="nombre">${p.nombre}</div>
+            <div class="valor">${p.valor} pts</div>
+            <div class="movimiento">${p.movimiento}</div>
+        `;
+        lista.appendChild(tarjeta);
+    });
+    document.getElementById('pantalla-piezas').style.display = 'flex';
+}
+function verReglas() {
+    ocultarTodas();
+    document.getElementById('pantalla-reglas').style.display = 'flex';
+}
+function verAperturas() {
+    ocultarTodas();
+    document.getElementById('pantalla-aperturas').style.display = 'flex';
+}
+
+// =============================================
+// INICIO DEL JUEGO AL CARGAR LA PÁGINA
+// =============================================
+document.addEventListener('DOMContentLoaded', () => {
+    cargarPerfil();
+    ocultarTodas();
+    document.getElementById('pantalla-menu').style.display = 'flex';
+});
+
+</script>
+</body>
+</html>
